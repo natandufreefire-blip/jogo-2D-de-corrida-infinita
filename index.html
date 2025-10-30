@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jogo com Personagem 2D Simples</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background-color: #87CEEB;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+
+  #game {
+    width: 100%;
+    height: 400px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(to top, #4CAF50 25%, #87CEEB 25%);
+    border-bottom: 5px solid #3e8e41;
+  }
+
+  #ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100px;
+    
+    background-size: contain;
+    animation: moveGround 2s linear infinite;
+  }
+
+  @keyframes moveGround {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* Personagem 2D */
+  #player {
+    position: absolute;
+    bottom: 50px;
+    left: 100px;
+    width: 40px;
+    height: 80px;
+  }
+  /* Cabeça */
+  #player .head {
+    width: 40px;
+    height: 40px;
+    background: #f5c29b;
+    border-radius: 50%;
+    border: 2px solid #a46b3b;
+  }
+  /* Corpo */
+  #player .body {
+    width: 30px;
+    height: 40px;
+    background: #c0392b;
+    position: relative;
+    left: 5px;
+    border-radius: 8px;
+  }
+  /* Braços */
+  #player .arm-left, #player .arm-right {
+    width: 10px;
+    height: 30px;
+    background: #f5c29b;
+    position: absolute;
+    top: 42px;
+    border-radius: 6px;
+  }
+  #player .arm-left {
+    left: 0;
+  }
+  #player .arm-right {
+    right: 0;
+  }
+  /* Pernas */
+  #player .leg-left, #player .leg-right {
+    width: 12px;
+    height: 35px;
+    background: #2c3e50;
+    position: absolute;
+    bottom: 0;
+    border-radius: 8px;
+  }
+  #player .leg-left {
+    left: 5px;
+  }
+  #player .leg-right {
+    right: 5px;
+  }
+
+  /* Maçãs */
+  .apple {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: url('https://cdn-icons-png.flaticon.com/512/415/415733.png') center/cover no-repeat;
+  }
+
+  #score {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 24px;
+    color: white;
+    text-shadow: 2px 2px 4px #000;
+  }
+</style>
+</head>
+<body>
+  <div id="game">
+    <div id="score">Pontuação: 0</div>
+    <div id="ground"></div>
+    <div id="player">
+      <div class="head"></div>
+      <div class="body"></div>
+      <div class="arm-left"></div>
+      <div class="arm-right"></div>
+      <div class="leg-left"></div>
+      <div class="leg-right"></div>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById("game");
+    const player = document.getElementById("player");
+    const scoreDisplay = document.getElementById("score");
+
+    let score = 0;
+    let apples = [];
+    let velocityY = 0;
+    let jumping = false;
+
+    function createApple() {
+      const apple = document.createElement("div");
+      apple.classList.add("apple");
+      apple.style.right = "-60px";
+      apple.style.bottom = 60 + Math.random() * 120 + "px";
+      game.appendChild(apple);
+      apples.push(apple);
+    }
+
+    setInterval(() => {
+      createApple();
+    }, 1000);
+
+    function jump() {
+      if (!jumping) {
+        jumping = true;
+        velocityY = 12;
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") jump();
+    });
+
+    function gameLoop() {
+      let bottom = parseInt(window.getComputedStyle(player).bottom);
+      bottom += velocityY;
+      velocityY -= 0.8;
+
+      if (bottom <= 50) {
+        bottom = 50;
+        jumping = false;
+      }
+
+      player.style.bottom = bottom + "px";
+
+      apples.forEach((apple, i) => {
+        let appleRight = parseInt(apple.style.right);
+        apple.style.right = appleRight + 5 + "px";
+
+        if (appleRight > window.innerWidth + 50) {
+          apple.remove();
+          apples.splice(i, 1);
+        }
+
+        const playerRect = player.getBoundingClientRect();
+        const appleRect = apple.getBoundingClientRect();
+
+        if (
+          playerRect.left < appleRect.right &&
+          playerRect.right > appleRect.left &&
+          playerRect.bottom > appleRect.top &&
+          playerRect.top < appleRect.bottom
+        ) {
+          score++;
+          scoreDisplay.textContent = "Pontuação: " + score;
+          apple.remove();
+          apples.splice(i, 1);
+        }
+      });
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
